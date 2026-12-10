@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../models/meal.dart';
 import '../services/favorites_storage.dart';
@@ -16,6 +17,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   List<Meal> _meals = [];
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -23,13 +25,29 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     _loadFavorites();
   }
 
-  // Reads the saved favorites from the phone.
   Future<void> _loadFavorites() async {
-    final result = await _storage.getFavorites();
     setState(() {
-      _meals = result;
-      _isLoading = false;
+      _isLoading = true;
+      _errorMessage = null;
     });
+
+    try {
+      final result = await _storage.getFavorites();
+
+      if (!mounted) return;
+
+      setState(() {
+        _meals = result;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = 'Could not load favorites. Please try again.';
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -42,12 +60,33 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
     }
 
-    // No favorites saved yet -> friendly message.
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_errorMessage!),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: _loadFavorites,
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
     if (_meals.isEmpty) {
-      return const Center(child: Text('No favorites yet. Tap the heart on a recipe.'));
+      return const Center(
+        child: Text(
+          'No favorites yet. Tap the heart on a recipe.',
+        ),
+      );
     }
 
     return ListView.builder(
@@ -55,19 +94,23 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       itemCount: _meals.length,
       itemBuilder: (context, index) {
         final meal = _meals[index];
+
         return MealCard(
           meal: meal,
-          // "async/await" here: wait until the user comes BACK from the detail
-          // screen, then reload the list (in case they removed the heart).
           onTap: () async {
             await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) =>
-                    MealDetailScreen(mealId: meal.id, mealName: meal.name),
+                builder: (context) => MealDetailScreen(
+                  mealId: meal.id,
+                  mealName: meal.name,
+                ),
               ),
             );
-            _loadFavorites();
+
+            if (mounted) {
+              _loadFavorites();
+            }
           },
         );
       },
