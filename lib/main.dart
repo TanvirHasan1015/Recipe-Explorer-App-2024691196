@@ -17,7 +17,7 @@ class MyApp extends StatelessWidget {
       title: 'Tanvir Kitchen', // YOUR app name (used by the system)
       debugShowCheckedModeBanner: false, // hides the red DEBUG banner
       // ThemeData sets the colors of the whole app.
-      theme: ThemeData(colorSchemeSeed: Colors.teal), //, useMaterial3: true
+      theme: ThemeData(colorSchemeSeed: Colors.teal),
       home: const MainScreen(),
     );
   }
